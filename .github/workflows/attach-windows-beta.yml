@@ -1,0 +1,43 @@
+name: Attach verified Windows 0.2 Beta to its draft
+on:
+  push:
+    branches: [release/windows-beta-2]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'littlewangzai-orz/codex-lumiere-gallery' && github.actor == github.repository_owner && github.event.before == '388be1615c94b68eb8bad885e25d4d8e563f86e0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the reviewed ZIP and attach it to the matching draft only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          file='LumiereGallery-0.2.0-beta.1-windows-x64.zip'
+          expected='a17d7d3e1fcfb92597e3b439b579825aad09323d3598a5d0e14fb5a45ffbe5ae'
+          test "$(gh api "$repo/commits/main" --jq .sha)" = '388be1615c94b68eb8bad885e25d4d8e563f86e0'
+
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/git/blobs/765ed469369869b76f481a3850374ebb99131ffb" > "$file"
+          printf '%s  %s\r\n' "$expected" "$file" > "$file.sha256"
+          sha256sum --check "$file.sha256"
+          test "$(sha256sum "$file.sha256" | cut -d ' ' -f1)" = '208192a68e7e5b92b33803dd43a9b663d13ea086a376b4085109d74f05a3ba3d'
+          if gh api "$repo/releases" --paginate --jq '.[].tag_name' | grep -Fxq 'v0.2.0-beta.1'; then exit 1; fi
+          if gh api "$repo/git/ref/tags/v0.2.0-beta.1" --silent 2>/dev/null; then exit 1; fi
+          cat > release.json <<'RELEASENOTES'
+          {"tag_name":"v0.2.0-beta.1","target_commitish":"388be1615c94b68eb8bad885e25d4d8e563f86e0","name":"拾光画廊 Lumière Gallery 0.2.0 Beta 1 · Windows x64 一体版","body":"**下载 Assets 中的 `LumiereGallery-0.2.0-beta.1-windows-x64.zip`**，完整解压后运行 `LumiereGallery.exe`。选一幅画，点「开启 Codex 画层 → 开启画层」，再切回商店版 Codex。无需另装 Dynamic Skin 管理器或 Node.js。\n\n### 这次加入了什么\n\n- 内置 Dynamic Skin 1.13.0 的图像分析、配色、转场和 Windows 启动组件。梵高、莫奈、穆夏共 16 幅作品，离线可用。\n- 可穿透鼠标的独立画层，支持三种布局、左右侧栏与阅读区分别调节、昼夜轮换及动效开关。\n- 在「桌面画层」中可请求打开 Codex 或 Dot / Skydive，并查看 Windows 激活和窗口响应状态。\n\n### 安装前请看\n\n推荐 Windows 11 x64、.NET Framework 4.8+ 和 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。使用画层需要兼容的商店版 Codex。Dot 取决于已安装版本与账号。此社区工具通过 GitHub 分发，未上架官方插件市场。Beta 程序尚未签名。\n\n**旧版请分目录使用。** 如已通过 0.1 应用主题，请先用原版恢复，避免叠加。新版只在本次运行中手动开启画层，不修改旧配置或客户端文件。关闭窗口会保留托盘进程。选择「关闭画层」或「设置 → 退出画廊」即可撤销。\n\n**验证范围**　已检查 16 幅作品的 32 组明暗画层。在 Windows 11 的商店版上，从解压包开启画层后验证了 Codex 点击穿透、Windows 受理 Dot 请求、商店版前台窗口与已有 Skydive 窗口响应。未测试独立冷启动、客户端侧栏操作及网页导航。分区位置按窗口大小估算，外观随布局和主题变化。\n\n[使用说明](https://github.com/littlewangzai-orz/codex-lumiere-gallery/blob/v0.2.0-beta.1/README.md) · [隐私、限制与测试](https://github.com/littlewangzai-orz/codex-lumiere-gallery/blob/v0.2.0-beta.1/docs/ENGINE.md) · [第三方许可](https://github.com/littlewangzai-orz/codex-lumiere-gallery/blob/v0.2.0-beta.1/THIRD_PARTY_NOTICES.md) · [画作来源](https://github.com/littlewangzai-orz/codex-lumiere-gallery/blob/v0.2.0-beta.1/docs/ARTWORKS.md)\n\n### English\n\nExtract the Windows x64 ZIP below and run `LumiereGallery.exe`. Choose **EN → an artwork → Enable Codex canvas**. This unsigned community beta bundles selected Dynamic Skin components, 16 paintings and an optional click-through desktop overlay. No separate manager is required. Use a fresh folder. The canvas requires a compatible Store installation of Codex. Its placement is approximate. Quit from the tray to stop it.\n\n### SHA-256\n\n```text\na17d7d3e1fcfb92597e3b439b579825aad09323d3598a5d0e14fb5a45ffbe5ae  LumiereGallery-0.2.0-beta.1-windows-x64.zip\n```","draft":true,"prerelease":true,"make_latest":"false"}
+          RELEASENOTES
+          gh api --method POST "$repo/releases" --input release.json > draft.json
+          id=$(jq -er 'select(.draft and .prerelease and .tag_name == "v0.2.0-beta.1" and .target_commitish == "388be1615c94b68eb8bad885e25d4d8e563f86e0") | .id' draft.json)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          for asset in "$file" "$file.sha256"; do
+            curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Content-Type: application/octet-stream' --data-binary "@$asset" \
+              "https://uploads.github.com/$repo/releases/$id/assets?name=$asset" > response.json
+            jq -e --arg name "$asset" --arg digest "sha256:$(sha256sum "$asset" | cut -d ' ' -f1)" \
+              '.state == "uploaded" and .name == $name and .digest == $digest' response.json
+          done
+          gh api "$repo/releases/$id" --jq '{draft, prerelease, tag_name, target_commitish, assets: [.assets[]|{name,digest,size}]}'
