@@ -1,0 +1,16 @@
+/.build/
+/dist/
+*.zip
+*.exe
+*.dll
+*.pdb
+*.lnk
+*.log
+**/.smoke/
+**/smoke.png
+**/WebView/
+**/backups/
+**/settings.json
+**/state.json
+**/pending.json
+.env*

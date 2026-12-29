@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>拾光画廊 · Windows Beta</title>
+<link rel="stylesheet" href="gallery.css"><link rel="stylesheet" href="scene.css"><link rel="stylesheet" href="zones.css">
+<script defer src="scene.js"></script><script defer src="gallery.js"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle fill="var(--ink)" cx="24" cy="24" r="24"/><circle cx="30" cy="15" r="7" fill="#ead194"/><circle cx="14" cy="16" r="2" fill="#ead194"/><g fill="none" stroke="#eee8d8" stroke-width="2" stroke-linecap="round"><path d="M6 26C18 18 29 33 42 25M8 32C20 24 29 39 40 31M13 37C21 33 29 41 35 37"/></g></svg>
+   <div><span data-en="Lumière">拾光画廊</span><small>WINDOWS  ·  BETA</small></div>
+ </div>
+ <nav id="artists" aria-label="按画家筛选"></nav>
+ <div class="actions"><button id="language" lang="en" title="Switch to English">EN</button><button id="options" title="轮换设置" data-icon="tune" disabled><span data-en="Rotation">轮换设置</span></button><button id="restore" data-icon="return" hidden><span data-en="Restore Codex">还原 Codex</span></button></div>
+</header>
+<main inert>
+ <section class="stage" aria-label="作品预览">
+   <div id="wash"></div>
+   <div id="scene"><img id="art" alt=""></div>
+   <div id="sampleLayer" aria-hidden="true"></div>
+   <div id="sample" aria-label="对话页效果模拟">
+     <div id="sampleMenu" aria-hidden="true"><span data-en="File">文件</span><span data-en="Edit">编辑</span><span data-en="View">视图</span><span data-en="Help">帮助</span></div>
+     <div id="sampleTitle" aria-hidden="true"><span data-en="Light and time on canvas">画布上的光与时间</span><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg><svg viewBox="0 0 16 16"><path d="M8 10V2m-3 3 3-3 3 3M3 9v4a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/></svg></div>
+     <div id="navSample"><b>Codex</b><span data-en="＋ New chat">＋　新聊天</span><span data-en="⌕ Search">⌕　搜索</span><small data-en="Projects">项目</small><span data-en="▱ Lumière">▱　拾光画廊</span><i data-en="Light &amp; color">光与色彩</i><span data-en="Garden notes">花园笔记</span></div>
+     <div id="textSample"><div class="sampleNote"><strong data-en="Light and color">光与色彩</strong><small data-en="Gallery notes · Now">画廊笔记 · 刚刚</small>
+       <p><span data-en="Step closer to see the brushwork.">远看光影，近看笔触。</span> <a href="#source" tabindex="-1" data-en="Details">查看作品资料</a></p>
+       <table><thead><tr><th data-en="View">距离</th><th data-en="Look for">观察重点</th></tr></thead><tbody><tr><td data-en="Close">近看</td><td data-en="Lines and shapes">线条与色块</td></tr></tbody></table></div>
+       <div class="sampleInput"><span data-en="What shall we see next?">接下来想看什么？</span><div>＋<b>↑</b></div></div></div>
+     <div id="rightSample"><b data-en="Summary">摘要</b><small data-en="This chat">本次对话</small><span data-en="· Details">·　画面细节</span><span data-en="· Lighting">·　光影变化</span><small data-en="Sources">来源</small><span data-en="↗ Artwork">↗　作品资料</span></div>
+   </div>
+   <div class="top-left"><span class="glass" id="current">当前壁纸</span><button id="tone" class="glass" title="切换预览配色"></button></div>
+   <div class="transport"><button id="play" class="glass"></button><div></div><button id="simulate" data-icon="preview" class="glass">界面预览</button><button id="full" data-icon="expand" class="glass" aria-label="放大欣赏" title="放大欣赏 (F)"></button></div>
+ </section>
+ <section class="info" aria-label="作品资料和壁纸控制">
+  <div class="context"><span id="period"></span><div id="palette" aria-label="配色"></div></div>
+  <div class="heading"><h1></h1><em id="original"></em></div>
+  <div class="byline"><span id="painter"></span><span id="year"></span></div>
+  <p id="story"></p>
+  <button id="source"><span></span><i data-icon="out"></i></button>
+  <div class="controls">
+   <button id="tuning" data-icon="tune"><span data-en="Panels">分区调节</span><small id="levelSummary"></small><i data-icon="right"></i></button>
+   <div id="status" role="status"><i></i><span></span></div>
+   <button id="apply" class="primary" aria-describedby="status"></button>
+   <button class="upnext" id="when" data-icon="clock"><span></span></button>
+  </div>
+ </section>
+ <section class="info" id="mix" aria-label="分区调节" hidden>
+   <div class="row mixHead"><h2 data-en="Panel settings">分区调节</h2><button class="round" id="mixClose" data-icon="close" aria-label="关闭分区调节"></button></div>
+   <p id="mixTip">透明度越高，透出的画面越多。拖动滑块即可预览。</p>
+   <div class="preset-row" id="presets"><button data-style="soft" data-en="Focus">专注阅读</button><button data-style="balanced" data-en="Balanced">均衡</button><button data-style="rich" data-en="Immersive">沉浸赏画</button></div>
+   <div id="contrast" role="status" title="按画作配色和明暗极值估算阅读区与侧栏次字的最低对比度，实际结果随画面变化"></div>
+   <div id="bars"></div>
+   <div class="mixFoot"><p id="mixNote"></p>
+     <div class="row"><button id="mixCancel" data-en="Cancel">取消</button><button id="mixSave" class="primary">保存分区设置</button></div>
+   </div>
+ </section>
+</main>
+<footer inert>
+ <div class="collection"><h2 data-en="Collection">馆藏</h2><div id="position"></div><div class="line"></div><button id="goActive" data-icon="return"><span data-en="Selected artwork">已选作品</span></button><button class="round" data-icon="left" id="prev" title="上一幅 (←)" aria-label="上一幅"></button><button class="round" data-icon="right" id="next" title="下一幅 (→)" aria-label="下一幅"></button></div>
+ <div id="tiles"></div>
+</footer>
+<dialog id="settings">
+  <form id="prefs">
+  <div class="row"><h2 data-en="Rotation settings">轮换设置</h2><button type="button" data-close class="round" data-icon="close" aria-label="关闭"></button></div>
+  <p class="help" data-en="The schedule uses your local time. Manual selections last until the next change.">按电脑的本地时间换画。手选作品保留到下个时段。</p>
+  <label class="row setting"><span data-en="Daily rotation">每日自动换画</span><input id="auto" type="checkbox" class="switch"></label>
+  <fieldset>
+    <label class="row setting"><span data-en="Artists in rotation">参与轮换的画家</span><select id="artist"></select></label>
+    <label class="row setting"><span data-en="Day and night">昼夜切换</span><input id="twice" type="checkbox" class="switch"></label>
+    <div class="row hours"><label id="sunlabel"><span>日间</span> <input type="time" id="sunrise" required></label><label id="moonlabel"><span data-en="Night">夜间</span><input type="time" id="sunset" required></label></div>
+  </fieldset>
+  <label class="row setting"><span data-en="Animate the artwork">启用画作动效</span><input id="motion" type="checkbox" class="switch"></label>
+  <label class="row setting"><span data-en="Match panels to the painting">分区显示与画作配色</span><input id="adaptive" type="checkbox" class="switch"></label>
+  <label class="row setting" id="startupRow"><span data-en="Run in the tray at Windows sign-in">登录 Windows 时在托盘运行</span><input id="startup" type="checkbox" class="switch"></label>
+  <p class="help" id="scheduleScope"></p>
+  <div class="row end"><button type="button" id="quit" data-en="Quit gallery">退出画廊</button><button type="submit" class="primary" data-en="Save settings">保存设置</button></div>
+  </form>
+</dialog>
+<dialog id="openCatalog">
+ <h2 data-en="Open the collection">打开馆藏</h2>
+ <p data-en="Select catalog.json next to this page. The gallery reads it locally and uses the pictures in the art folder.">请选择与此页面同目录的 catalog.json。画廊在本地读取这份目录和 art 文件夹内的画作。</p>
+ <input type="file" accept=".json" aria-label="catalog.json" id="catalogFile">
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

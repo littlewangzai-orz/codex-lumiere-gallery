@@ -1,0 +1,334 @@
+/* A fixed, non-interactive backdrop shared with the gallery's preview. */
+.lm2-canvas {
+  position:absolute; inset:0; overflow:hidden; color:var(--ds-lm-ink); pointer-events:none;
+  --lm-edge:rgb(from var(--ds-lm-base) r g b / calc(1 - var(--ds-lm-strength)));
+  --lm-read:rgb(from var(--ds-lm-base) r g b / calc(1 - var(--ds-lm-reading)));
+  --lm-left-tint:rgb(from var(--ds-lm-rail) r g b / calc(1 - var(--ds-lm-left)));
+  --lm-right-tint:rgb(from var(--ds-lm-rail) r g b / calc(1 - var(--ds-lm-right)));
+  --lm-mask:linear-gradient(90deg, transparent var(--ds-lm-fl),#000 var(--ds-lm-l),#000 var(--ds-lm-r),transparent var(--ds-lm-fr));
+}
+.lm2-canvas,.lm2-canvas * {box-sizing:border-box;pointer-events:none!important;user-select:none!important;}
+.lm2-canvas div {position:absolute}
+.lm2-art,.lm2-veil,.lm2-paper,.lm2-print,.lm2-effects,.lm2-rail-start,.lm2-rail-end {inset:0}
+.lm2-art {
+  background-image:var(--dream-skin-art,none); background-position:50% var(--ds-lm-y);
+  background-size:cover; background-repeat:no-repeat;
+  filter:blur(var(--lm-art-blur,0px)) brightness(var(--lm-art-bright,1)) saturate(var(--lm-art-sat,1)) contrast(var(--lm-art-contrast,1)) var(--lm-art-tone,brightness(1));
+  opacity:var(--ds-lm-media);
+}
+.lm2-canvas[data-lm-mode=dark]:not([data-lm-style=river],[data-lm-style=harbor]) {
+  --lm-art-bright:.85;--lm-art-sat:.98;
+}
+.lm2-canvas[data-lm-mode=light][data-lm-style=river] {
+  --lm-art-contrast:.88;--lm-art-bright:1.1;--lm-art-sat:1.08;
+}
+.lm2-canvas[data-lm-mode=light][data-lm-style=harbor] {
+  --lm-art-sat:.86;--lm-art-contrast:.92;--lm-art-bright:1.18;
+}
+.lm2-canvas[data-lm-mode=dark][data-lm-style=harbor] {
+  --lm-art-bright:1.23;--lm-art-contrast:1.055;--lm-art-sat:1.17;
+}
+.lm2-canvas[data-lm-portrait=yes] .lm2-art {
+  --lm-art-blur:12px;--lm-art-sat:.82;inset:-19px;opacity:calc(.73 * var(--ds-lm-media));
+}
+.lm2-canvas[data-lm-style=gilt] .lm2-art {--lm-art-blur:32px;opacity:calc(.43 * var(--ds-lm-media));inset:-58px}
+.lm2-canvas[data-lm-mode=dark][data-lm-style=gilt] {--lm-art-bright:.60;--lm-print-bright:.74}
+.lm2-canvas[data-lm-mode=dark][data-lm-id=mucha-day] {--lm-print-bright:.70}
+.lm2-canvas[data-lm-mode=dark]:is([data-lm-style=cafe],[data-lm-style=seeds]) {--lm-art-bright:.68}
+.lm2-canvas[data-lm-mode=dark][data-lm-style=seeds] {--lm-art-tone:hue-rotate(-6deg)}
+.lm2-canvas[data-lm-portrait=yes][data-lm-fit=single] .lm2-art {
+  --lm-art-blur:6px;opacity:calc(.74 * var(--ds-lm-media));inset:-10px;background-position:50% 32%;
+}
+.lm2-canvas[data-lm-style=gilt][data-lm-fit=single] .lm2-art {
+  --lm-art-blur:8px;opacity:calc(.62 * var(--ds-lm-media));background-position:50% 18%;
+}
+.lm2-canvas[data-lm-style=gilt][data-lm-mode=dark][data-lm-fit=single] {
+  --lm-art-bright:.76;--lm-detail:.13;
+}
+.lm2-canvas[data-lm-style=gilt][data-lm-mode=dark][data-lm-fit=single] .lm2-art {
+  --lm-art-blur:7px;opacity:calc(.72 * var(--ds-lm-media));
+}
+.lm2-canvas[data-lm-mode=dark] .lm2-print {filter:brightness(.85) saturate(.92)}
+.lm2-canvas[data-lm-mode=dark][data-lm-style=seeds] .lm2-print {filter:brightness(.735) saturate(.9) hue-rotate(-6deg)}
+.lm2-veil {
+  background:linear-gradient(90deg,
+    transparent var(--ds-lm-a),var(--lm-left-tint) var(--ds-lm-a),
+    color-mix(in srgb,var(--lm-left-tint) 13%,var(--lm-edge)) calc(.32 * var(--ds-lm-a) + .68 * var(--ds-lm-e1)),
+    var(--lm-edge) var(--ds-lm-e1),var(--lm-edge) var(--ds-lm-fl),
+    color-mix(in srgb,var(--lm-edge) 87%,var(--lm-read)) calc(.76 * var(--ds-lm-fl) + .24 * var(--ds-lm-l)),
+    color-mix(in srgb,var(--lm-edge) 12%,var(--lm-read)) calc(.24 * var(--ds-lm-fl) + .76 * var(--ds-lm-l)),
+    var(--lm-read) var(--ds-lm-l),var(--lm-read) var(--ds-lm-r),
+    color-mix(in srgb,var(--lm-edge) 12%,var(--lm-read)) calc(.24 * var(--ds-lm-fr) + .76 * var(--ds-lm-r)),
+    color-mix(in srgb,var(--lm-edge) 87%,var(--lm-read)) calc(.76 * var(--ds-lm-fr) + .24 * var(--ds-lm-r)),
+    var(--lm-edge) var(--ds-lm-fr),var(--lm-edge) var(--ds-lm-e2),
+    color-mix(in srgb,var(--lm-right-tint) 13%,var(--lm-edge)) calc(.32 * (100% - var(--ds-lm-b)) + .68 * var(--ds-lm-e2)),
+    var(--lm-right-tint) calc(100% - var(--ds-lm-b)),transparent calc(100% - var(--ds-lm-b)));
+}
+/* Carry the reading tint into the rail by one blur kernel where there
+   is no wing. Otherwise the paper samples raw art at the column edge. */
+.lm2-canvas[data-lm-page=thread][data-lm-fit=single] .lm2-veil::before {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,
+    transparent calc(var(--ds-lm-a) - 62px),var(--lm-read) calc(var(--ds-lm-a) - 38px),
+    var(--lm-read) var(--ds-lm-a),transparent var(--ds-lm-a),
+    transparent calc(100% - var(--ds-lm-b)),var(--lm-read) calc(100% - var(--ds-lm-b)),
+    var(--lm-read) calc(100% - var(--ds-lm-b) + 38px),transparent calc(100% - var(--ds-lm-b) + 62px));
+}
+/* With no side print, keep one small focal detail on the paper. It
+   follows both sliders, vanishes at zero, and never covers either rail. */
+.lm2-canvas[data-lm-portrait=yes][data-lm-fit=single][data-lm-page=thread] .lm2-paper::after {
+  content:"";position:absolute;pointer-events:none;
+  top:var(--ds-lm-roof);right:var(--ds-lm-b);
+  width:min(calc((100% - var(--ds-lm-a) - var(--ds-lm-b)) * .54),calc(var(--ds-lm-h) * .46));
+  height:72%;background:var(--dream-skin-art,none) no-repeat 50% 33% / contain;
+  filter:blur(max(1px,calc(var(--ds-lm-reading) * 10px))) brightness(var(--lm-art-bright,1)) var(--lm-art-tone,contrast(1));
+  mask-image:radial-gradient(ellipse closest-side,#000 49%,transparent);
+  opacity:calc(min(var(--lm-detail,.15), var(--ds-lm-reading) * 1.3) * var(--ds-lm-strength));
+}
+.lm2-canvas[data-lm-style=cafe][data-lm-mode=light] {--lm-detail:.08}
+.lm2-canvas[data-lm-style=gilt][data-lm-fit=single][data-lm-page=thread] .lm2-paper::after {
+  background-size:cover;background-position:50% 4%;
+}
+/* The application menu and title share a continuous piece of the same
+   painted canvas. Feather the material, not the native controls. */
+.lm2-crown{
+  inset:0 0 auto; height:calc(var(--ds-lm-roof) + var(--ds-lm-falloff) + var(--ds-lm-slant));
+  --lm-sky:color-mix(in srgb,var(--ds-lm-base) 55%,var(--ds-lm-rail));
+  background:linear-gradient(111deg,
+    color-mix(in srgb,var(--lm-sky) 94%,var(--ds-lm-link)) 0%,
+    var(--lm-sky) 37%,
+    color-mix(in srgb,var(--lm-sky) 96%,var(--ds-lm-glow)) 73%,var(--lm-sky) 100%);
+  backdrop-filter:blur(calc(16px * var(--ds-lm-unit))) saturate(.83);
+  mask-image:linear-gradient(calc(180deg - atan2(var(--ds-lm-slant),calc(100 * var(--ds-lm-vw)))),#000000fa 0%,#000000f2 calc(var(--ds-lm-roof)*.53),
+    #000000dc calc(var(--ds-lm-roof)*.91),#000000d3 var(--ds-lm-roof),
+    #000000a8 calc(var(--ds-lm-roof) + var(--ds-lm-falloff)*.20),
+    #00000067 calc(var(--ds-lm-roof) + var(--ds-lm-falloff)*.41),
+    #00000030 calc(var(--ds-lm-roof) + var(--ds-lm-falloff)*.61),
+    #0000000d calc(var(--ds-lm-roof) + var(--ds-lm-falloff)*.815),
+    transparent calc(var(--ds-lm-roof) + var(--ds-lm-falloff)));
+}
+.lm2-rail-start::before,.lm2-rail-end::before {
+  content:"";position:absolute;top:calc(.8 * var(--ds-lm-roof));bottom:0;width:1px;
+  background:linear-gradient(transparent,rgb(from var(--ds-lm-ink) r g b/.105) 14%,rgb(from var(--ds-lm-ink) r g b/.09) 93%,transparent);
+}
+.lm2-rail-start::before{right:0}
+.lm2-rail-end::before{left:0}
+.lm2-paper {
+  mask-image:var(--lm-mask);
+  --lm-focus:max(var(--ds-lm-blur), calc(var(--ds-lm-reading) * 10px));
+  --lm-damping:clamp(0, calc(var(--lm-q) * var(--ds-lm-reading) / (var(--ds-lm-reading) + .35)), .58);
+  background:rgb(from var(--ds-lm-base) r g b / var(--lm-damping));
+  backdrop-filter:blur(var(--lm-focus)) saturate(.78) contrast(.82) brightness(1.09);
+}
+.lm2-canvas[data-lm-mode=dark] .lm2-paper {
+  backdrop-filter:blur(var(--lm-focus)) saturate(.78) contrast(.78) brightness(.80);
+}
+.lm2-canvas[data-lm-mode=light]:is([data-lm-style=river],[data-lm-style=iris],[data-lm-style=garden],[data-lm-style=stars],[data-lm-style=cafe]) .lm2-paper {
+  backdrop-filter:blur(calc(var(--lm-focus) * 1.36)) saturate(.67) contrast(.76) brightness(1.08);
+}
+.lm2-rail-start, .lm2-rail-end {
+  background:rgb(from var(--ds-lm-rail) r g b / calc(1 - var(--lm-show) * .68));
+  backdrop-filter:blur(calc(3px + var(--ds-lm-blur)*1.1)) saturate(.84) contrast(.83) brightness(1.08);
+}
+.lm2-canvas[data-lm-mode=dark] :is(.lm2-rail-start,.lm2-rail-end) {
+  background:rgb(from var(--ds-lm-rail) r g b / calc(1 - var(--lm-show) * .65));
+  backdrop-filter:blur(calc(4px + var(--ds-lm-blur) * 1.0)) saturate(.82) contrast(.74) brightness(.68);
+}
+.lm2-canvas[data-lm-style=iris] .lm2-rail-start::after {
+  content:"";position:absolute;inset:auto 0 0;height:min(32%,calc(200px * var(--ds-lm-unit)));
+  background:linear-gradient(transparent,rgb(from var(--ds-lm-rail) r g b / .84));
+}
+.lm2-rail-start {right:auto;width:var(--ds-lm-a);--lm-show:var(--ds-lm-left)}
+.lm2-rail-end {left:auto;width:var(--ds-lm-b);--lm-show:var(--ds-lm-right)}
+.lm2-sky {
+  z-index:1;pointer-events:none;contain:strict;overflow:hidden;top:0;bottom:0;
+  --lm-top-fade:linear-gradient(transparent calc(var(--ds-lm-roof) * .72),#000 calc(var(--ds-lm-roof) + 28px));
+  --lm-across:to right;
+  mask-image:var(--lm-top-fade),linear-gradient(var(--lm-across),transparent,#000 9%,#000 68%,transparent);
+  mask-composite:intersect;
+}
+.lm2-sky[data-lm-side=end] {--lm-across:to left}
+.lm2-canvas[data-lm-style=gilt] .lm2-sky[data-lm-side=end] {mask-image:var(--lm-top-fade)}
+.lm2-wing {
+  top:0; bottom:0; overflow:hidden; contain:strict;
+  mask-image:linear-gradient(to right,#000 0%,#000 59%,#000b 79%,transparent);
+}
+.lm2-wing[data-lm-side=end] {mask-image:linear-gradient(to left,#000 0%,#000 59%,#000b 79%,transparent)}
+:is(.lm2-wing,.lm2-sky)[data-lm-open=no]{display:none}
+.lm2-print {
+  opacity:var(--ds-lm-strength);background:var(--dream-skin-art) no-repeat center;
+  background-size:contain;inset:calc(66px * var(--ds-lm-unit)) 3% calc(26px * var(--ds-lm-unit));
+}
+.lm2-canvas[data-lm-portrait=yes] .lm2-wing {mask-image:linear-gradient(to right,transparent,#000 15%,#000 72%,transparent)}
+.lm2-canvas[data-lm-portrait=yes] .lm2-wing[data-lm-side=end] {mask-image:linear-gradient(to left,transparent,#000 15%,#000 72%,transparent)}
+.lm2-wing[data-lm-side=start] .lm2-print {
+  inset:0; background-size:auto var(--ds-lm-ls,100%);background-position:var(--ds-lm-lx,50%) var(--ds-lm-ly,50%);
+  mask-image:linear-gradient(to right,#000d,#000a 39%,transparent);
+}
+.lm2-canvas[data-lm-style=gilt] .lm2-wing[data-lm-side=start] .lm2-print {
+  mask-image:linear-gradient(to right,#000d,#000a 39%,transparent),linear-gradient(black 51%,transparent 93%);
+  mask-composite:intersect;
+}
+.lm2-canvas[data-lm-id=mucha-night] .lm2-wing[data-lm-side=start] .lm2-print {
+  mask-image:linear-gradient(to right,#000e,#000a 42%,transparent),linear-gradient(black 47%,transparent 81%);
+}
+.lm2-canvas[data-lm-style=gilt] .lm2-wing[data-lm-side=end] {mask-image:none}
+.lm2-canvas[data-lm-style=gilt] .lm2-wing[data-lm-side=end] .lm2-print {
+  inset:var(--ds-lm-pt) auto auto 50%; translate:-50% 0; width:var(--ds-lm-pw); height:var(--ds-lm-ph);
+  background-size:103% 100.6%;background-position:50% 86%;border-radius:2px;
+  opacity:min(calc(7.4 * var(--ds-lm-strength)), max(.74, var(--ds-lm-strength)));
+  filter:brightness(var(--lm-print-bright,1));
+  box-shadow:inset 0 0 22px #2d1d1257,0 1px 1px #25180d30,0 5px 20px #381c111e,0 14px 47px #24190915;
+}
+.lm2-canvas[data-lm-crop=upper] .lm2-wing[data-lm-side=end] .lm2-print {
+  background-size:auto var(--ds-lm-crop-height);background-position:50% 2%;
+  mask-image:linear-gradient(black 69%,transparent);
+}
+.lm2-canvas[data-lm-style=cafe] .lm2-print,.lm2-canvas[data-lm-style=seeds] .lm2-print {
+  inset:0; background-size:cover; background-position:74% 39%;
+  mask-image:linear-gradient(to left,#000,#000e 55%,transparent);
+}
+.lm2-canvas:is([data-lm-style=cafe],[data-lm-style=seeds]) .lm2-wing[data-lm-side=start] .lm2-print {
+  background-position:12% 39%;mask-image:linear-gradient(to right,#000,#000e 50%,transparent)
+}
+.lm2-canvas[data-lm-style=seeds] .lm2-wing[data-lm-side=end] .lm2-print {
+  inset:var(--ds-lm-roof) 0 3%;background-position:center;background-size:contain;
+  mask-image:linear-gradient(transparent,#000 10%,#000 95%,transparent);
+}
+.lm2-canvas[data-lm-style=seeds] .lm2-wing[data-lm-side=end] {
+  mask-image:linear-gradient(to left,transparent,#000 6%,#000 94%,transparent);
+}
+.lm2-canvas[data-lm-page=home] .lm2-veil {
+  left:var(--ds-lm-a);right:var(--ds-lm-b);
+  background:linear-gradient(var(--lm-edge) 0%,var(--lm-edge) 6%,var(--lm-read) 60%,var(--ds-lm-base) 99%);
+}
+.lm2-canvas[data-lm-page=home] .lm2-paper {
+  left:var(--ds-lm-a);right:var(--ds-lm-b);mask-image:linear-gradient(transparent 6%,#000 61%);
+}
+.lm2-canvas[data-lm-page=quiet] .lm2-veil {background:var(--lm-read)}
+.lm2-canvas[data-lm-page=quiet] .lm2-paper {mask-image:none}
+.lm2-effects {opacity:calc(var(--ds-lm-fx) * var(--ds-lm-arrival,1));overflow:hidden}
+.lm2-effects>div {
+  width:calc(var(--ds-lm-size) * var(--ds-lm-unit));aspect-ratio:1/1;
+  translate:-50% -50%;animation:var(--motion) var(--ds-lm-period) var(--ds-lm-phase) infinite;
+  animation-timing-function:ease-in-out;
+}
+.lm2-effects>.lm2-fall {
+  --motion:lm2-drift;animation-timing-function:linear;
+}
+.lm2-petal,.lm2-grain{
+  inset:0; border-radius:94% 9% 86% 20% / 83% 32% 84% 32%;
+  background:radial-gradient(ellipse at 62% 37%,#fff7,transparent 53%),linear-gradient(133deg,#fff9,var(--ds-lm-shade) 55%,#d5807a99);
+  box-shadow:inset 1px -1px 2px #a6645329,0 1px 3px #73391a27;
+  transform:rotate(var(--ds-lm-tilt)) scaleX(.68);
+  animation:lm2-flip calc(var(--ds-lm-period) * .29) var(--ds-lm-phase) ease-in-out infinite alternate;
+}
+.lm2-grain {border-radius:50% 8%;transform:scale(.62);background:linear-gradient(135deg,#fff8,var(--ds-lm-shade),#ba8433)}
+.lm2-canvas[data-lm-style=iris] .lm2-petal {border-radius:64% 12% 70% 28%}
+.lm2-halo,.lm2-star,.lm2-fleck {--motion:lm2-spark;color:var(--ds-lm-glow);border-radius:100%}
+.lm2-star,.lm2-fleck {
+  background:#fff9d9; box-shadow:0 0 4px currentColor,0 0 14px 5px currentColor,0 0 29px 8px #ffe49d66;
+}
+.lm2-star::before,.lm2-star::after {
+  content:"";position:absolute; inset:-86% 38%; background:linear-gradient(transparent,white,transparent);
+  border-radius:50%;transform:rotate(17deg);
+}
+.lm2-star::after {transform:rotate(107deg)}
+.lm2-halo {
+  background:radial-gradient(ellipse,#fffbe79c,rgb(from currentColor r g b / .36) 14%,rgb(from currentColor r g b / .12) 39%,transparent 71%);
+}
+.lm2-canvas[data-lm-style=stars] .lm2-star {box-shadow:0 0 4px currentColor,0 0 11px 3px #fff4b68c}
+.lm2-effects>.lm2-swirl {--motion:lm2-orbit;animation-timing-function:linear}
+.lm2-curl {inset:0;border-radius:50%;border:1.5px solid transparent;border-top-color:#f9ecae9c;
+ border-left-color:#b4e2ff53;rotate:var(--ds-lm-tilt);scale:1 .56;}
+.lm2-curl+.lm2-curl {inset:16%;border-top-color:#ffe9af57;rotate:209deg}
+.lm2-effects>.lm2-mist {
+  --motion:lm2-haze; aspect-ratio:3/1;rotate:var(--ds-lm-tilt);border-radius:100%;
+  background:radial-gradient(ellipse, rgb(from var(--ds-lm-glow) r g b /.55),transparent 68%);
+}
+.lm2-effects>.lm2-wake,.lm2-ring {
+  --motion:lm2-ripple;aspect-ratio:5.5/1;filter:blur(4px);
+  background:radial-gradient(ellipse at 46% 48%,rgb(from var(--ds-lm-glow) r g b/.55),#fffce333 36%,transparent 71%);
+}
+.lm2-ring {inset:58% -14% auto 22%;height:80%}
+.lm2-canvas[data-lm-style=garden] .lm2-wake {
+  --motion:lm2-water;clip-path:ellipse(49% 47%);aspect-ratio:auto;
+}
+@keyframes lm2-water {0%,100%{opacity:0;transform:scaleX(.44)}48%{opacity:.62;transform:scaleX(1)}}
+.lm2-canvas[data-lm-crop=upper] .lm2-gilding {mask-image:linear-gradient(black 65%,transparent)}
+.lm2-effects>.lm2-gilding {
+  inset:calc(62px * var(--ds-lm-unit)) 2% calc(24px * var(--ds-lm-unit));width:auto;aspect-ratio:auto;
+  translate:none;--motion:lm2-gilt;overflow:hidden;border-radius:999px 999px 16px 16px;
+  border:1px solid #fbe6a94d;
+}
+.lm2-gold {left:0;right:0;top:0;height:23%;background:linear-gradient(transparent,#fff1af88,transparent);
+  mask-image:linear-gradient(to right,black 2px,transparent 6px,transparent calc(100% - 7px),black calc(100% - 2px));
+  animation:lm2-gold var(--ds-lm-period) var(--ds-lm-phase) linear infinite;}
+.lm2-gold+.lm2-gold {animation-direction:reverse;animation-delay:-6s}
+.lm2-sky[data-lm-side=end] .lm2-gilding {
+  left:50%;right:auto;top:calc(var(--ds-lm-pt) - 5px);bottom:auto;translate:-50% 0;
+  width:calc(var(--ds-lm-pw) + 10px);height:calc(var(--ds-lm-ph) + 10px);border-radius:4px;
+}
+@keyframes lm2-gold {from{transform:translateY(-110%)}to{transform:translateY(475%)}}
+@keyframes lm2-gilt {0%,100%{opacity:.46}46%{opacity:1}}
+@keyframes lm2-haze {0%,100%{transform:translate(-32%,4%) scale(.89);opacity:.26}53%{transform:translate(31%,-6%);opacity:.81}}
+@keyframes lm2-ripple {
+  0%{transform:translate(-12%,-50%) scale(.16,.2);opacity:0}
+  31%{opacity:.62}65%{opacity:.37}
+  100%{transform:translate(14%,96%) scale(1.5,1.28);opacity:0}
+}
+@keyframes lm2-orbit {0%{transform:rotate(0);opacity:.19}53%{opacity:.82}100%{transform:rotate(360deg);opacity:.19}}
+@keyframes lm2-spark {
+  0%,100%{opacity:.18;transform:scale(.55)}
+  34%{opacity:.93;transform:scale(1.1)}
+  69%{opacity:.31;transform:scale(.72)}
+  81%{opacity:.51;transform:scale(.85)}
+}
+@keyframes lm2-drift {
+  0%{transform:translate(0,0) rotate(0);opacity:0}
+  12%{opacity:.95}
+  24%{transform:translate(var(--ds-lm-drift),calc(.25 * var(--ds-lm-h))) rotate(79deg)}
+  48%{transform:translate(calc(-.67 * var(--ds-lm-drift)),calc(.52 * var(--ds-lm-h))) rotate(193deg)}
+  77%{transform:translate(calc(.83 * var(--ds-lm-drift)),calc(.84 * var(--ds-lm-h))) rotate(280deg);opacity:.86}
+  100%{transform:translate(0,calc(1.11 * var(--ds-lm-h))) rotate(386deg);opacity:0}
+}
+@keyframes lm2-flip {0%{scale:1 .6;rotate:y -58deg}44%{scale:.84 1;rotate:y 12deg}100%{scale:1 .88;rotate:y 73deg}}
+.lm2-canvas[data-lm-pause=yes] .lm2-effects * {animation-play-state:paused!important}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .lm2-effects {display:none!important}
+}
+
+
+/* Use the scene bounds, including in a small gallery stage. */
+.lm2-canvas[data-lm-style=sunset][data-lm-page=thread][data-lm-fit=side] .lm2-art {
+  background-position-y:calc(48% - clamp(0px,18 * var(--ds-lm-vw) - 26 * var(--ds-lm-vh),7.75 * var(--ds-lm-vh)));
+}
+.lm2-canvas[data-lm-wide=yes][data-lm-fit=side][data-lm-page=thread] {
+  &[data-lm-style=river] {--lm-frame-left:8.5;--lm-frame-right:3.5;--lm-frame-y:100%}
+  &[data-lm-style=haze] {--lm-frame-left:7;--lm-frame-right:9;--lm-frame-y:54%}
+  &[data-lm-style=iris] {--lm-frame-left:5;--lm-frame-right:5;--lm-frame-y:50%}
+  &:is([data-lm-style=river],[data-lm-style=haze],[data-lm-style=iris]) .lm2-art::after {
+    content:"";position:absolute;pointer-events:none;
+    inset:0 min(var(--lm-frame-right) * var(--ds-lm-vw),var(--ds-lm-b) * .68) 0 min(var(--lm-frame-left) * var(--ds-lm-vw),var(--ds-lm-a) * .68);
+    background:var(--dream-skin-art,none) no-repeat center var(--lm-frame-y) / cover;
+    mask-image:linear-gradient(to right,transparent,#000 min(3.8 * var(--ds-lm-vw),var(--ds-lm-a) * .31),
+      #000 calc(100% - min(3.8 * var(--ds-lm-vw),var(--ds-lm-b) * .31)),transparent);
+  }
+  &[data-lm-style=pond] .lm2-art {
+    background-position-y:calc(48% - clamp(0px,26 * var(--ds-lm-vw) - 34 * var(--ds-lm-vh),12 * var(--ds-lm-vh)));
+  }
+  &[data-lm-style=garden] .lm2-art {background-position-y:calc(55% + var(--ds-lm-garden-shift))}
+  &[data-lm-style=river] .lm2-halo {top:37.5%!important}
+  &[data-lm-style=river] .lm2-sky[data-lm-side=end] .lm2-wake {translate:-50% calc(-50% - 22 * var(--ds-lm-vh))}
+  &[data-lm-style=pond] .lm2-sky[data-lm-side=end] .lm2-wake:nth-child(4 of .lm2-wake) {
+    translate:-50% calc(-50% - 8 * var(--ds-lm-vh));
+  }
+}
+.lm2-canvas[data-lm-mode=light] {
+  & .lm2-halo {background:radial-gradient(ellipse,#fff9df85,rgb(from currentColor r g b / .27) 17%,#ecbb5814 42%,transparent 72%)}
+  & .lm2-star {outline:1px solid #86581a91;filter:drop-shadow(0 1px 2px #2f5276a6)}
+  & .lm2-curl {border-top-color:#fff4bddd;border-left-color:#90caeb99;filter:drop-shadow(0 1px 1px #14274385)}
+  & .lm2-grain {background:linear-gradient(135deg,#fff2b6,#e5ab41 52%,#995921);box-shadow:0 1px 2px #7f421594}
+  & .lm2-petal {box-shadow:inset 1px -1px 2px #a44e4780,0 1px 3px #37436e82}
+  &[data-lm-style=iris] .lm2-petal {box-shadow:inset 1px -1px 2px #2c3b7378,0 1px 3px #20337c65}
+}
