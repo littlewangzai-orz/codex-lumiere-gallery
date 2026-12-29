@@ -1,0 +1,34 @@
+name: Attach verified Windows Beta 1 to its draft
+on:
+  push:
+    branches: [release/windows-beta-1]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'littlewangzai-orz/codex-lumiere-gallery' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the reviewed ZIP and attach it to the matching draft only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          file='LumiereGallery-0.1.0-beta.1-windows-x64.zip'
+          expected='529605289db151647c9237087199017fc91a5acb3f7a10250a722e0450ff3257'
+          test "$(gh api "$repo/commits/main" --jq .sha)" = 'f29002caedcfeea7100ce89138dfdb6b38de0acd'
+          id=$(gh api "$repo/releases" --jq '.[] | select(.draft and .tag_name == "v0.1.0-beta.1") | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/git/blobs/f799c5306898eaee8b8908b05cc1c89880bd39e9" > "$file"
+          printf '%s  %s\r\n' "$expected" "$file" > "$file.sha256"
+          sha256sum --check "$file.sha256"
+          for asset in "$file" "$file.sha256"; do
+            curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Content-Type: application/octet-stream' --data-binary "@$asset" \
+              "https://uploads.github.com/$repo/releases/$id/assets?name=$asset" > response.json
+            jq -e --arg name "$asset" --arg digest "sha256:$(sha256sum "$asset" | cut -d ' ' -f1)" \
+              '.state == "uploaded" and .name == $name and .digest == $digest' response.json
+          done
