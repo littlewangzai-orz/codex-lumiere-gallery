@@ -255,6 +255,6 @@ function createLumiereScene(scope, canvas, id) {
     }
   }
   function pause(value){attr(canvas,'data-lm-pause',value?'yes':'no')}
-  return {layout,levels,pause,style,portrait,damping,
+  return {layout,levels,pause,style,portrait,damping,accent:dark=>'#'+(dark?nightLink:dayLink),
     palette:dark=>dark?[night,nightRail,nightInk]:[day,dayRail,dayInk]};
 }

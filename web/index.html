@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
-<title>拾光画廊 · Windows Beta</title>
+<title>拾光画廊 · Windows 0.2.0 Beta</title>
 <link rel="stylesheet" href="gallery.css"><link rel="stylesheet" href="scene.css"><link rel="stylesheet" href="zones.css">
+<link rel="stylesheet" href="glass.css">
+<script defer src="dynamic-skin.js"></script><script defer src="glass.js"></script>
 <script defer src="scene.js"></script><script defer src="gallery.js"></script>
 </head>
 <body>
 <header>
  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle fill="var(--ink)" cx="24" cy="24" r="24"/><circle cx="30" cy="15" r="7" fill="#ead194"/><circle cx="14" cy="16" r="2" fill="#ead194"/><g fill="none" stroke="#eee8d8" stroke-width="2" stroke-linecap="round"><path d="M6 26C18 18 29 33 42 25M8 32C20 24 29 39 40 31M13 37C21 33 29 41 35 37"/></g></svg>
-   <div><span data-en="Lumière">拾光画廊</span><small>WINDOWS  ·  BETA</small></div>
+   <div><span data-en="Lumière">拾光画廊</span><small>WINDOWS  ·  0.2.0 β</small></div>
  </div>
  <nav id="artists" aria-label="按画家筛选"></nav>
- <div class="actions"><button id="language" lang="en" title="Switch to English">EN</button><button id="options" title="轮换设置" data-icon="tune" disabled><span data-en="Rotation">轮换设置</span></button><button id="restore" data-icon="return" hidden><span data-en="Restore Codex">还原 Codex</span></button></div>
+ <div class="actions"><button id="language" lang="en" title="Switch to English">EN</button><button id="integration" data-icon="preview" title="桌面画层" disabled><span data-en="Desktop">桌面画层</span></button><button id="options" title="轮换设置" data-icon="tune" disabled><span data-en="Settings">设置</span></button><button id="restore" data-icon="return" hidden><span data-en="Turn off">关闭画层</span></button></div>
 </header>
 <main inert>
  <section class="stage" aria-label="作品预览">
    <div id="wash"></div>
    <div id="scene"><img id="art" alt=""></div>
-   <div id="sampleLayer" aria-hidden="true"></div>
+   <div id="sampleFrame" class="glass-frame" aria-hidden="true"><div id="sampleLayer"></div></div>
    <div id="sample" aria-label="对话页效果模拟">
      <div id="sampleMenu" aria-hidden="true"><span data-en="File">文件</span><span data-en="Edit">编辑</span><span data-en="View">视图</span><span data-en="Help">帮助</span></div>
      <div id="sampleTitle" aria-hidden="true"><span data-en="Light and time on canvas">画布上的光与时间</span><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg><svg viewBox="0 0 16 16"><path d="M8 10V2m-3 3 3-3 3 3M3 9v4a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/></svg></div>
@@ -50,7 +52,7 @@
    <div class="row mixHead"><h2 data-en="Panel settings">分区调节</h2><button class="round" id="mixClose" data-icon="close" aria-label="关闭分区调节"></button></div>
    <p id="mixTip">透明度越高，透出的画面越多。拖动滑块即可预览。</p>
    <div class="preset-row" id="presets"><button data-style="soft" data-en="Focus">专注阅读</button><button data-style="balanced" data-en="Balanced">均衡</button><button data-style="rich" data-en="Immersive">沉浸赏画</button></div>
-   <div id="contrast" role="status" title="按画作配色和明暗极值估算阅读区与侧栏次字的最低对比度，实际结果随画面变化"></div>
+   <div id="contrast" role="status" title="宽屏画层的叠色上限"></div>
    <div id="bars"></div>
    <div class="mixFoot"><p id="mixNote"></p>
      <div class="row"><button id="mixCancel" data-en="Cancel">取消</button><button id="mixSave" class="primary">保存分区设置</button></div>
@@ -63,7 +65,7 @@
 </footer>
 <dialog id="settings">
   <form id="prefs">
-  <div class="row"><h2 data-en="Rotation settings">轮换设置</h2><button type="button" data-close class="round" data-icon="close" aria-label="关闭"></button></div>
+  <div class="row"><h2 data-en="Gallery settings">画廊设置</h2><button type="button" data-close class="round" data-icon="close" aria-label="关闭"></button></div>
   <p class="help" data-en="The schedule uses your local time. Manual selections last until the next change.">按电脑的本地时间换画。手选作品保留到下个时段。</p>
   <label class="row setting"><span data-en="Daily rotation">每日自动换画</span><input id="auto" type="checkbox" class="switch"></label>
   <fieldset>
@@ -73,10 +75,33 @@
   </fieldset>
   <label class="row setting"><span data-en="Animate the artwork">启用画作动效</span><input id="motion" type="checkbox" class="switch"></label>
   <label class="row setting"><span data-en="Match panels to the painting">分区显示与画作配色</span><input id="adaptive" type="checkbox" class="switch"></label>
+  <label class="row setting"><span data-en="Canvas tone">画层明暗</span><select id="toneSetting">
+   <option value="system" data-en="Windows">跟随 Windows</option><option value="light" data-en="Light">浅色</option><option value="dark" data-en="Dark">深色</option></select></label>
+  <label class="row setting"><span data-en="Desktop layout">桌面布局</span><select id="layoutSetting">
+   <option value="both" data-en="Both panels">左右侧栏</option><option value="left" data-en="Left panel">仅左栏</option><option value="center" data-en="Centered">单栏居中</option></select></label>
+  <p class="help" data-en="Panel positions are estimates. For a custom app theme, match its light or dark appearance here.">按窗口大小估算分区。若 Codex 与系统主题不同，请在此选择对应的明暗。</p>
   <label class="row setting" id="startupRow"><span data-en="Run in the tray at Windows sign-in">登录 Windows 时在托盘运行</span><input id="startup" type="checkbox" class="switch"></label>
   <p class="help" id="scheduleScope"></p>
   <div class="row end"><button type="button" id="quit" data-en="Quit gallery">退出画廊</button><button type="submit" class="primary" data-en="Save settings">保存设置</button></div>
   </form>
+</dialog>
+<dialog id="desk">
+ <div class="row"><h2 data-en="Desktop canvas">桌面画层</h2><button type="button" data-close class="round" data-icon="close" aria-label="关闭"></button></div>
+ <p class="engine">DYNAMIC SKIN 1.13.0 &nbsp;·&nbsp; <span data-en="BUILT IN">内置渲染组件</span></p>
+ <p id="deskState"></p>
+ <div id="seen" aria-live="polite" class="help" hidden></div>
+ <p data-en="Artwork appears over the active Codex or Skydive window. Mouse clicks pass through. Leaving the app hides the canvas.">在前台的 Codex 或 Skydive 窗口上显示画作，点击可穿透。切到其他应用时画层自动隐藏。</p>
+ <p data-en="Uses window bounds to estimate panels. It does not read conversations, capture the screen or change app files. Turn it off here or quit from the tray.">只按窗口大小估算分区，不读对话、不截屏、不改客户端文件。在这里关闭画层，或从托盘退出，即可恢复。</p>
+ <p id="legacy" class="help" hidden data-en="Another skin may be installed. Its settings are preserved. Two active canvases may overlap.">检测到其他画廊或管理器目录。原配置会保留，同时启用可能导致画面叠加。</p>
+ <div class="launch"><button id="launchCodex" data-icon="out"><span data-en="Open Codex">打开 Codex</span></button><button id="launchDot" data-icon="out"><span data-en="Open Dot / Skydive">打开 Dot / Skydive</span></button></div>
+ <div class="row end"><button id="themeButton" data-en="Export colors">导出配色</button><button class="primary" id="deskAction"></button></div>
+</dialog>
+<dialog id="theme">
+ <div class="row"><h2 data-en="Codex colors">Codex 配色</h2><button data-close class="round" data-icon="close" aria-label="关闭"></button></div>
+ <p id="themeTitle"></p>
+ <p class="help" data-en="Optional community format. Save your current appearance first. Import into the matching light or dark theme manually. This may change fonts and window opacity.">可选的社区格式。请先保存当前外观，再到对应的浅色或深色主题手动导入。字体和窗口透明度也可能随之改变。</p>
+ <textarea id="themeValue" spellcheck="false" readonly aria-label="Codex theme"></textarea>
+ <div class="row end"><button id="switchTheme"></button><button class="primary" id="copyTheme" data-en="Copy colors">复制配色</button></div><small id="copyResult" role="status"></small>
 </dialog>
 <dialog id="openCatalog">
  <h2 data-en="Open the collection">打开馆藏</h2>

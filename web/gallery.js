@@ -48,7 +48,7 @@ const host=window.chrome?.webview;
 let catalog=[],subset=[],filter='全部作品',artwork,state,timer,simulation=true,simulationBefore=true,renderView=null;
 let editing=false,saving=false,darkPreview=matchMedia('(prefers-color-scheme:dark)').matches;
 const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
-let playWanted=false,visible=true,serial=0,english=false;
+let profile=null,exportDark=false,playWanted=false,visible=true,serial=0,english=false;
 const pad=n=>String(n).padStart(2,'0');
 const lang=(cn,en)=>english?en:cn;
 const workTitle=a=>english&&a.original?a.original:a.title;
@@ -59,7 +59,7 @@ function say(s){if(!s)return;clearTimeout(timer);$('#toast').textContent=s;$('#t
 function setLanguage(en){
  english=en;
  document.documentElement.lang=en?'en':'zh-CN';
- document.title=lang('拾光画廊','Lumière')+' · Windows Beta';
+ document.title=lang('拾光画廊','Lumière')+' · Windows 0.2.0 Beta';
  $('#language').textContent=lang('EN','中文');
  $('#language').lang=lang('en','zh-CN');
  $('#language').title=lang('Switch to English','切换为中文');
@@ -68,7 +68,7 @@ function setLanguage(en){
    item.textContent=lang(item.dataset.cn,item.dataset.en);
  }
  const labels={
-   artists:['按画家筛选','Filter by artist'],options:['轮换设置','Rotation settings'],restore:['还原 Codex 原主题','Restore the previous Codex theme'],
+   artists:['按画家筛选','Filter by artist'],options:['画廊设置','Gallery settings'],integration:['桌面画层','Desktop canvas'],restore:['关闭桌面画层','Turn off canvas'],
    mixClose:['关闭分区调节','Close panel settings'],palette:['配色','Palette'],mix:['分区调节','Panel settings'],
    tone:['切换预览配色','Switch preview theme'],prev:['上一幅 (←)','Previous (←)'],next:['下一幅 (→)','Next (→)'],
    full:$('.expanded')?['返回画廊 (Esc)','Back to gallery (Esc)']:['放大欣赏 (F)','Enlarge (F)'],
@@ -81,7 +81,7 @@ function setLanguage(en){
  $('.stage').setAttribute('aria-label',lang('作品预览','Artwork preview'));
  $('.info').setAttribute('aria-label',lang('作品资料和壁纸控制','Artwork details and controls'));
  $('#settings [data-close]').setAttribute('aria-label',lang('关闭','Close'));
- $('#contrast').title=lang('按画作配色和明暗极值估算阅读区与侧栏次字的最低对比度，实际结果随画面变化','Estimated minimum contrast of secondary text. Actual values vary with the picture.');
+ $('#contrast').title=lang('均衡宽屏布局的遮罩上限。窄窗和紧凑窗口会自动减淡。','Mask limits for a wide window. A compact view softens the art.');
  for(const el of all('#artists button'))el.textContent=lang(el.dataset.artist,briefNames[el.dataset.artist]);
  for(const el of all('#artist option'))el.textContent=lang(el.value,briefNames[el.value]);
  for(const key of Object.keys(sliders))$('#bars [for="'+key+'"]').textContent=lang(sliders[key],sliderEn[key]);
@@ -103,6 +103,9 @@ function onState(msg){
  if('visibility' in msg){visible=msg.visibility;syncPlayer();return}
  if(!msg.op||!msg.plan)return;
  const last=state;state=msg;
+ if(!last||state.op.tone!==last.op.tone){
+   darkPreview=state.op.tone==='dark'||(state.op.tone!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
+ }
  if(!artwork){
    $('main').inert=$('footer').inert=$('#artists').inert=false;
    group('全部作品',state.op.current||state.plan.id);
@@ -165,7 +168,7 @@ function updatePreview(op,note=''){
  onState({op,plan,note,connection:'offline',startup:false,busy:false});
 }
 function browserPreview(){
- const op={...presetValues.balanced,transparency:38,adaptive:true,motion:true,auto:true,twice:true,artist:'全部',sunrise:420,sunset:1140,current:'',slot:''};
+ const op={...presetValues.balanced,transparency:38,tone:'system',layout:'both',adaptive:true,motion:true,auto:true,twice:true,artist:'全部',sunrise:420,sunset:1140,current:'',slot:''};
  try{
    const saved=JSON.parse(readLocal(localKeys.prefs));
    for(const key of Object.keys(op)){
@@ -246,7 +249,7 @@ function group(key,id){
  choose(subset.find(p=>p.id===id)||subset.find(p=>p.id===artwork?.id)||subset[0]);
 }
 function choose(a){
- artwork=a;serial++;const token=serial;
+ artwork=a;profile=null;serial++;const token=serial;
  const photo=$('#art');photo.src='art/'+a.file;photo.alt=a.artist+'《'+a.title+'》';
  $('#wash').style.backgroundImage='url("art/'+a.file+'")';
  $('.stage').classList.toggle('portrait',a.artist==='穆夏'||a.id==='cafe-terrace'||a.id==='sunflowers');
@@ -261,7 +264,11 @@ function choose(a){
  const tile=$('.tile.active'),strip=$('#tiles');
  if(tile.offsetLeft<strip.scrollLeft+strip.offsetLeft||tile.offsetLeft+tile.offsetWidth>strip.offsetLeft+strip.scrollLeft+strip.clientWidth)strip.scrollLeft=tile.offsetLeft-strip.offsetLeft-strip.clientWidth/2+tile.offsetWidth/2;
  redraw();
- photo.decode().then(()=>{if(token===serial)post('rendered')}).catch(()=>{
+ photo.decode().then(()=>{
+   if(token!==serial)return;
+   try{profile=LumiereGlass.analyze(a.id,photo)}catch{/* File previews can taint local image canvases. */}
+   previewLevels();post('rendered');
+ }).catch(()=>{
    if(token===serial)say(lang('此作品未能载入，请检查 art 文件夹。','Artwork unavailable. Check the art folder.'));
  });
 }
@@ -287,31 +294,32 @@ function syncPlayer(){
  renderView?.pause(!moving);
 }
 document.addEventListener('visibilitychange',syncPlayer);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{if(state?.op.tone==='system'&&artwork){darkPreview=e.matches;previewLevels()}});
 reducedMotion.addEventListener('change',()=>{playWanted=state?.op.motion&&!reducedMotion.matches;syncPlayer()});
 function redraw(){
  const {op,connection,busy,plan}=state;
  const active=op.current===artwork.id,online=connection==='online'&&!!host,linked=online&&op.linked;
- $('#current').hidden=!active;$('#current').textContent=linked?lang('当前壁纸','Applied'):lang('已选作品','Selected');
+ $('#current').hidden=!active;$('#current').textContent=linked?lang('画层已开启','Canvas on'):lang('已选作品','Selected');
  $('#restore').hidden=!op.linked;
  $('#goActive').hidden=!op.current;
  all('.tile').forEach(e=>e.classList.toggle('on',e.dataset.id===op.current));
  if(!editing)fillSliders(op);
- $('#levelSummary').textContent=op.adaptive?lang('阅读 ','Text ')+op.reading+'%　'+lang('两侧 ','Art ')+op.strength+'%':lang('原生配色','Native colors');
+ $('#levelSummary').textContent=op.adaptive?lang('阅读 ','Text ')+op.reading+'%　'+lang('两侧 ','Art ')+op.strength+'%':lang('统一调节','Shared levels');
  previewLevels();
  const next=english?plan.next.replace('今天','Today').replace('明天','Tomorrow'):plan.next;
  $('#when span').textContent=op.auto?(op.twice?lang('昼夜轮换','Day & night'):lang('每日轮换','Daily'))+'　·　'+next+lang(' 换画',''):lang('已暂停轮换　·　更改设置','Rotation paused · Settings');
  $('#status').dataset.state=linked?'linked':connection;
- $('#status span').textContent=op.linked&&!online?lang('联动已暂停，请检查原有备份和引擎状态。','Sync paused. Check your backup and engine.'):
-    linked?lang('已联动 Codex，保存设置将同步生效。','Settings sync with Codex.'):
-    online?lang('本地预览，点击应用后才联动 Codex。','Local preview. Apply to link with Codex.'):
-    connection==='protected'?lang('保留现有引擎配置，仅在画廊中预览。','Existing setup preserved. Gallery preview only.'):
-    host?lang('未检测到兼容引擎，选择仅在画廊中生效。','No compatible engine found. Gallery only.'):
+ $('#status span').textContent=linked?
+    (state.displayed==='Codex'||state.displayed==='Skydive'?lang('画层已在 '+state.displayed+' 显示过。','Canvas shown on '+state.displayed+'.'):lang('画层已开启，切回 Codex 即可查看。','Canvas on. Switch to Codex to view.')):
+    online?lang('当前为模拟预览，已内置 Dynamic Skin。','Preview · Dynamic Skin built in.'):
+    host?lang('未找到商店版 Codex，可独立看画。','Store version of Codex not found. Preview only.'):
     lang('浏览器本地预览，选择仅保存在此设备。','Browser preview. Choices stay on this device.');
- $('#apply').innerHTML=busy?lang('正在更新…','Updating…'):op.linked&&!online?lang('联动已暂停','Sync paused'):
-    online?(linked&&active?icon('check')+lang('已应用到 Codex','Applied to Codex'):icon('preview')+lang('应用到 Codex','Apply to Codex')):
+ $('#apply').innerHTML=busy?lang('正在更新…','Updating…'):
+    online?(linked&&active?icon('check')+lang('画层已开启','Canvas is on'):icon('preview')+
+      (linked?lang('切换到这幅画','Use this artwork'):lang('开启 Codex 画层','Enable Codex canvas'))):
     active?icon('check')+lang('已选为当前作品','Selected in gallery'):icon('art')+lang('设为画廊当前作品','Select in gallery');
- for(const btn of ['apply','tuning','options','restore','when','mixSave','mixCancel','mixClose','source'])$('#'+btn).disabled=busy;
- if(op.linked&&!online)$('#apply').disabled=$('#mixSave').disabled=true;
+ for(const btn of ['integration','apply','tuning','options','restore','when','mixSave','mixCancel','mixClose','source'])$('#'+btn).disabled=busy;
+ if($('#desk').open)deskState();
  $('#mixSave').textContent=saving?lang('正在保存…','Saving…'):lang('保存分区设置','Save panels');
 }
 const sliderEn={strength:'Artwork',reading:'Reading',left:'Left panel',right:'Right panel',input:'Input box',blur:'Soft focus',effects:'Effects',transparency:'Panels'};
@@ -341,31 +349,23 @@ function previewGeometry(){
  const unit=Math.max(.3,w/1880);
 
  const roof=$('#sampleTitle').getBoundingClientRect().bottom-layout.top+5;
- renderView.layout({width:w,height:h,start:w*.17,end:w*.83,columnLeft:note.left-layout.left-3,columnRight:note.right-layout.left+3,zoom:unit,roof});
+ const config=levels();
+ const left=state.op.layout==='center'?0:w*.17,right=state.op.layout==='both'?w*.17:0;
+ LumiereGlass.paint(renderView,$('#sampleLayer'),profile,{...config,motion:state.op.motion,adaptive:state.op.adaptive},
+   darkPreview,{width:w,height:h,start:left,end:w-right,columnLeft:note.left-layout.left-3,
+    columnRight:note.right-layout.left+3,zoom:unit,roof});
 }
 new ResizeObserver(()=>previewGeometry()).observe($('.stage'));
-// Conservative sRGB estimate for secondary text against a bright/dark
-// detail. The estimate does not sample individual frames.
-function estimateContrast(v,dark){
- const [base,rail,ink]=renderView.palette(dark).map(s=>s.match(/../g).map(c=>parseInt(c,16)/255));
- const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
- const lum=c=>c.reduce((l,x,i)=>l+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
- const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
- const detail=Array(3).fill(dark?1:0);
- const r=v.reading/100, q=renderView.damping(dark);
- const read=mix(base,v.strength?detail:base,r*(1-Math.min(.58,q*r/(r+.35))));
- const edge=Array(3).fill(dark ? .68*(.5+.74*.5) : 1.08*(.5-.83*.5));
- const side=v.strength===0?rail:mix(rail,edge,Math.max(v.left,v.right)/100*(dark ? .65 : .68));
- return Math.min(ratio(lum(mix(base,ink,.84)),lum(read)),ratio(lum(mix(rail,ink,.87)),lum(side)));
-}
 function updateSafety(v,adaptive){
  const badge=$('#contrast');
  badge.hidden=!adaptive;
- if(!adaptive||!renderView)return;
- const values=[false,true].map(dark=>estimateContrast(v,dark));
- const safe=Math.min(...values)>=4.5;
- badge.classList.toggle('risk',!safe);
- badge.textContent=lang('预估对比度　浅 ','Est. contrast · Light ')+values[0].toFixed(2)+lang('　深 ',' · Dark ')+values[1].toFixed(2)+(safe?'':lang('　建议降低透明度',' · Reduce opacity of the art'));
+ if(!adaptive)return;
+ const {reading,peak}=LumiereGlass.limits(v);
+ const pct=n=>(n*100).toFixed(1)+'%';
+ const risk=v.strength>0&&(v.reading>35||Math.max(v.left,v.right)>55);
+ badge.classList.toggle('risk',risk);
+ badge.textContent=lang('叠色上限　正文 ','Max tint · Text ')+pct(reading)+lang('　画作边缘 ',' · Wings ')+pct(peak)+
+   (risk?lang('　建议调低透明度',' · Try lower settings'):'');
 }
 function previewLevels(){
  const val=levels(),adaptive=state.op.adaptive;
@@ -382,13 +382,13 @@ function previewLevels(){
  $('.stage').classList.toggle('sim',simulation);$('.stage').classList.toggle('originalShell',!adaptive);
  $('#simulate').innerHTML=icon('preview')+(simulation?lang('查看原画','Original'):lang('界面预览','Preview'));
  $('#tone').innerHTML=icon(darkPreview?'sun':'moon')+(darkPreview?lang('浅色预览','Light'):lang('深色预览','Dark'));
- const sample=adaptive?val:{...val,left:val.transparency,right:val.transparency,reading:val.strength,input:val.transparency,blur:0};
- renderView?.levels({...sample,motion:state.op.motion&&adaptive},darkPreview);
+ $('.stage').dataset.layout=state.op.layout||'both';
+ if(!simulation)renderView?.levels({...val,motion:false},darkPreview);
  $('.stage').dataset.mode=darkPreview?'dark':'light';
  previewGeometry();syncPlayer();
 }
 function mixText(){
- $('#mixTip').textContent=state.op.adaptive?lang('透明度越高，透出的画面越多。建议阅读区不超过 20%。','Higher transparency reveals more of the painting. Try 20% or less for reading.'):lang('当前使用原生配色。可在轮换设置中开启分区显示。','Native colors are on. Enable panels in rotation settings.');
+ $('#mixTip').textContent=state.op.adaptive?lang('透明度越高，透出的画面越多。建议阅读区不超过 20%。','Higher transparency reveals more of the painting. Try 20% or less for reading.'):lang('当前为统一透明度。可在设置中开启分区显示。','Native colors are on. Enable panels in rotation settings.');
  $('#mixNote').textContent=state.op.linked&&state.connection!=='online'?lang('联动已暂停，此时只能预览。','Sync paused. Preview only.'):!state.op.motion?lang('动效已关闭，可在轮换设置中开启。','Motion is off. Enable it in rotation settings.'):state.op.linked?lang('保存后同步到 Codex，适用于全部画作。','Changes sync with Codex for all paintings.'):lang('保存后应用于全部画作的本地预览。','Changes affect all gallery previews.');
 }
 function openPanel(){
@@ -423,6 +423,7 @@ $('#restore').onclick=()=>{
  if(!state.busy&&state.op.linked)post('restore');
 };
 $('#apply').onclick=()=>{
+ if(state.connection==='online'&&(!state.op.linked||state.op.current===artwork.id)){openDesk();return}
  if(state.busy)return;
  if(state.op.current===artwork.id&&(state.op.linked||state.connection!=='online')){
    say(lang('已经是当前作品。','This artwork is already selected.'));return;
@@ -430,6 +431,56 @@ $('#apply').onclick=()=>{
  post('apply',{id:artwork.id,localOnly:state.connection!=='online'});
 };
 $('#source').onclick=()=>{if(safeSource(artwork.source))post('source',{id:artwork.id})};
+function deskState(){
+ const linked=state.op.linked,available=host&&state.connection==='online';
+ $('#deskState').textContent=available?(linked?lang('正在使用画层。','Canvas is on.'):
+    lang('准备显示《'+artwork.title+'》。','Ready to show '+workTitle(artwork)+'.')):
+    lang('此处为预览。桌面画层需要 Windows 客户端和商店版 Codex。','Preview only. The desktop canvas requires the Windows app and Store version of Codex.');
+ $('#legacy').hidden=!state.legacy;
+ const checks=[];
+ if(linked)checks.push(state.sawCodex?lang('✓ Codex 画层与点击穿透','✓ Codex canvas and hit test'):lang('等待 Codex 前台窗口','Waiting for Codex'));
+ if(linked&&state.sawSkydive)checks.push(lang('✓ Skydive 画层与点击穿透','✓ Skydive canvas and hit test'));
+ if(state.dotRequested){
+   checks.push(lang('✓ Windows 已接受 Dot 请求','✓ Windows accepted Dot launch'));
+   checks.push(state.dotForeground?lang('✓ 检测到商店版前台窗口','✓ Store app in foreground'):lang('未确认商店版前台窗口','Store app foreground not confirmed'));
+   checks.push(state.dotResponsive?lang('✓ Skydive 窗口有响应','✓ Skydive window responded'):lang('未确认 Skydive 窗口','Skydive window not confirmed'));
+ }
+ $('#seen').hidden=!checks.length;
+ $('#seen').textContent=checks.join('  ·  ');
+ $('.launch').hidden=!available;
+ $('#deskAction').textContent=available?(linked?lang('关闭画层','Turn off'):lang('开启画层','Enable canvas')):lang('返回画廊','Return');
+ $('#deskAction').disabled=!!state.busy;
+}
+function openDesk(){if(!state.busy){deskState();$('#desk').showModal()}}
+$('#integration').onclick=openDesk;
+$('#deskAction').onclick=()=>{
+ $('#desk').close();
+ if(state.op.linked)post('restore');
+ else if(host&&state.connection==='online')post('apply',{id:artwork.id});
+};
+for(const [id,cmd] of [['launchDot','skydive'],['launchCodex','codex']]){
+ $('#'+id).onclick=()=>{$('#desk').close();post(cmd)};
+}
+function themeCode(dark){
+ const [surface,,ink]=renderView.palette(dark).map(c=>'#'+c);
+ const accent=renderView.accent(dark);
+ const semanticColors=dark?{diffAdded:'#8bdcb1',diffRemoved:'#ffa4a0',skill:'#d4b6ff'}:{diffAdded:'#176044',diffRemoved:'#992f37',skill:'#644393'};
+ return 'codex-theme-v1:'+JSON.stringify({codeThemeId:'codex',theme:{accent,contrast:55,fonts:{code:null,ui:null},
+   ink,opaqueWindows:true,semanticColors,surface},variant:dark?'dark':'light'});
+}
+function fillTheme(){
+ $('#themeValue').value=themeCode(exportDark);
+ $('#themeTitle').textContent=workTitle(artwork)+'  ·  '+(exportDark?lang('深色','Dark'):lang('浅色','Light'));
+ $('#switchTheme').textContent=exportDark?lang('改为浅色','Light colors'):lang('改为深色','Dark colors');
+ $('#copyResult').textContent='';
+}
+$('#themeButton').onclick=()=>{$('#desk').close();exportDark=darkPreview;fillTheme();$('#theme').showModal()};
+$('#switchTheme').onclick=()=>{exportDark=!exportDark;fillTheme()};
+$('#copyTheme').onclick=async()=>{
+ const value=$('#themeValue');
+ try{await navigator.clipboard.writeText(value.value);$('#copyResult').textContent=lang('已复制配色。','Copied.')}
+ catch{value.focus();value.select();$('#copyResult').textContent=lang('代码已选中，按 Ctrl+C 复制。','Press Ctrl+C to copy the selected text.')}
+};
 function optFields(){
  $('#prefs fieldset').disabled=!$('#auto').checked;
  $('#moonlabel').hidden=!$('#twice').checked;$('#sunset').disabled=!$('#twice').checked;
@@ -437,7 +488,8 @@ function optFields(){
 }
 function openOptions(){
  const op=state.op;
- $('#scheduleScope').textContent=!host?lang('画廊页面打开时自动换画，选择仅保存在当前浏览器。','Rotation runs while this page is open. Settings stay in this browser.'):state.connection==='online'&&op.linked?lang('设置将同步到 Codex。关闭窗口后，画廊在托盘中继续轮换。','Changes sync to Codex. Closing the window keeps the gallery running in the tray.'):lang('设置仅用于画廊。关闭窗口后，画廊在托盘中继续轮换。','Only the gallery changes. Closing the window keeps rotation running in the tray.');
+ $('#scheduleScope').textContent=!host?lang('画廊页面打开时自动换画，选择仅保存在当前浏览器。','Rotation runs while this page is open. Settings stay in this browser.'):state.connection==='online'&&op.linked?lang('关窗后在托盘继续轮换。退出画廊会关闭画层，下次打开时需要重新启用。','Closing keeps the canvas active in the tray. After quitting, enable it again manually.'):lang('设置仅用于画廊。关闭窗口后，画廊在托盘中继续轮换。','Only the gallery changes. Closing the window keeps rotation running in the tray.');
+ $('#toneSetting').value=op.tone||'system';$('#layoutSetting').value=op.layout||'both';
  for(const key of ['auto','twice','motion','adaptive'])$('#'+key).checked=op[key];
  $('#artist').value=op.artist;if(!$('#artist').value)$('#artist').value='全部';$('#startup').checked=state.startup;
  for(const key of ['sunrise','sunset'])$('#'+key).value=pad(Math.floor(op[key]/60))+':'+pad(op[key]%60);
@@ -447,11 +499,12 @@ $('#auto').onchange=optFields;$('#twice').onchange=optFields;
 $('#options').onclick=openOptions;$('#when').onclick=openOptions;
 $('#prefs').oninput=()=>$('#sunset').setCustomValidity('');
 $('#prefs').onsubmit=e=>{
- e.preventDefault();const data={artist:$('#artist').value};
+ e.preventDefault();const data={artist:$('#artist').value,tone:$('#toneSetting').value,layout:$('#layoutSetting').value};
  for(const key of ['auto','twice','motion','adaptive','startup'])data[key]=$('#'+key).checked;
  for(const key of ['sunrise','sunset']){const [h,m]=$('#'+key).value.split(':').map(Number);data[key]=60*h+m}
- if(data.sunrise>=data.sunset&&data.twice&&data.auto){$('#sunset').setCustomValidity(lang('夜间时间应当晚于日间时间。','Night must start after day.'));$('#sunset').reportValidity();return}
- if(data.sunrise>=data.sunset)data.sunset=Math.min(1439,data.sunrise+60);
+ if(data.auto&&data.twice&&data.sunrise>=data.sunset){$('#sunset').setCustomValidity(lang('夜间时间应当晚于日间时间。','Night must start after day.'));$('#sunset').reportValidity();return}
+ if(data.twice&&!data.auto&&data.sunrise>=data.sunset){data.sunrise=state.op.sunrise;data.sunset=state.op.sunset;data.twice=state.op.twice}
+ if(data.twice&&data.sunrise>=data.sunset)data.sunset=Math.min(1439,data.sunrise+60);
  $('#settings').close();post('settings',data);
 };
 all('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());

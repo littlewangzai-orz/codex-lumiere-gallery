@@ -1,8 +1,13 @@
 # Third-party notices
 
-## Optional Codex Dynamic Skin integration
+## Included Codex Dynamic Skin components
 
-The adapter targets [Codex Dynamic Skin v1.13.0](https://github.com/CCDawn/Codex-Dynamic-Skin/tree/v1.13.0). It includes integration patterns and matching fragments for that release. A compatible local installation supplies the runtime and renderer. The upstream [license](https://github.com/CCDawn/Codex-Dynamic-Skin/blob/v1.13.0/LICENSE) follows.
+This distribution includes modified portions of [Codex Dynamic Skin v1.13.0](https://github.com/CCDawn/Codex-Dynamic-Skin/tree/c6c99b3ed3b391a2e29e294e516bf91a03a5fe3d). Upstream files and local adaptations are listed here.
+
+- [Windows renderer](https://github.com/CCDawn/Codex-Dynamic-Skin/blob/v1.13.0/windows/assets/renderer-inject.js) → `web/dynamic-skin.js`. Local image analysis, focus and safe-region estimates, palette generation and transitions. The code operates only on bundled images and the gallery’s own DOM. The Win32 transparent canvas, animated scenery and layout masks live in this project.
+- [Windows launcher](https://github.com/CCDawn/Codex-Dynamic-Skin/blob/v1.13.0/windows/scripts/common-windows.ps1) → `src/Target.cs`. Adapted COM activation declarations and launcher with two fixed package entries and empty arguments.
+
+No upstream manager, external watcher, debug client, store, SceneViewer, theme pack, wallpaper media or Node.js runtime is distributed. The [upstream license](https://github.com/CCDawn/Codex-Dynamic-Skin/blob/v1.13.0/LICENSE) follows.
 
 MIT License
 

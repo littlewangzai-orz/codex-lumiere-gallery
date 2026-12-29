@@ -1,0 +1,24 @@
+/* The native canvas is transparent. The sample shows this same mask
+   above a neutral fictitious conversation, including the lettering. */
+.glass-frame {position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate}
+.glass-frame .lm2-canvas {
+  mask-image:var(--glass-down),var(--glass-across),var(--glass-column),var(--glass-vertical);
+  mask-composite:intersect,add,intersect;
+  --lm-read:rgb(from var(--ds-lm-base) r g b / calc(1 - var(--ds-lm-reading)));
+}
+.glass-frame .lm2-art {
+  filter:brightness(var(--glass-brightness)) saturate(1.18) contrast(1.11) blur(var(--lm-art-blur,0px)) var(--lm-art-tone,brightness(1));
+}
+.glass-frame .lm2-canvas:not([data-lm-portrait=yes],[data-lm-style=stars],[data-lm-style=garden]) .lm2-art {
+  background-position:calc(35% + var(--glass-focus) * .30) var(--ds-lm-y);
+}
+.glass-frame .lm2-crown {--lm-sky:color-mix(in srgb,var(--ds-lm-base) 56%,var(--glass-accent))}
+.glass-frame .lm2-sky {filter:saturate(1.25) brightness(1.18)}
+.glass-frame .lm2-rail-start::before,.glass-frame .lm2-rail-end::before{display:none}
+.glass-frame .lm2-canvas[data-ds-safe=left] .lm2-rail-start,
+.glass-frame .lm2-canvas[data-ds-safe=right] .lm2-rail-end {backdrop-filter:blur(4px) saturate(.9)}
+.glass-frame .lm2-canvas::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(109deg,var(--glass-accent),transparent 36%,transparent 65%,var(--glass-base));
+  opacity:.12;
+}

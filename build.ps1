@@ -2,7 +2,7 @@
 param([string]$SdkArchive)
 # Windows x64, .NET Framework 4.8, Windows PowerShell 5.1 or PowerShell 7.
 $ErrorActionPreference = 'Stop'
-$version = '0.1.0-beta.1'
+$version = '0.2.0-beta.1'
 $name = "LumiereGallery-$version-windows-x64"
 $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $work = Join-Path $PSScriptRoot ('.build\' + [guid]::NewGuid().ToString('N').Substring(0,8))
@@ -36,28 +36,41 @@ try {
 $files = @(
     'web/index.html','web/gallery.js','web/gallery.css','web/zones.css',
     'web/scene.js','web/scene.css','web/catalog.json',
-    'engine/Apply.ps1','engine/Store.ps1','engine/Restore.ps1','engine/Render.ps1',
-    'engine/adapter.js','engine/shell.css','LICENSE','THIRD_PARTY_NOTICES.md',
-    'docs/ARTWORKS.md','docs/ENGINE.md','README.md'
+    'web/dynamic-skin.js','web/canvas.html','web/canvas.js','web/glass.js','web/glass.css',
+    'LICENSE','THIRD_PARTY_NOTICES.md',
+    'docs/ARTWORKS.md','docs/ENGINE.md','docs/gallery.png','README.md'
 )
 $art = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $PSScriptRoot 'web/catalog.json') | ConvertFrom-Json
 if ($art.Count -ne 16) { throw 'Expected 16 catalog entries' }
+$credits = [IO.File]::ReadAllLines((Join-Path $PSScriptRoot 'docs/ARTWORKS.md'))
 foreach ($entry in $art) {
     if ($entry.file -cnotmatch '^[a-z0-9-]+\.jpg$' -or $entry.file -cne ($entry.id+'.jpg')) { throw 'Invalid artwork path' }
-    $files += 'web/art/' + $entry.file
+    $rel = 'web/art/' + $entry.file
+    $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PSScriptRoot $rel)).Hash.ToLowerInvariant()
+    if ($credits -cnotcontains "$sum  $rel") { throw "Undocumented artwork content: $rel" }
+    $files += $rel
 }
 foreach ($rel in $files) {
     $dest = Join-Path $stage $rel
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
     [IO.File]::Copy((Join-Path $PSScriptRoot $rel),$dest)
 }
+$manifest = Join-Path $work 'assets.sha256'
+$entries = foreach ($rel in ($files + $sdkFiles.Values | Sort-Object)) {
+    if ($rel -match '^web/' -or $rel -match '\.dll$'){
+        (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage $rel)).Hash+' '+$rel
+    }
+}
+[IO.File]::WriteAllLines($manifest,[string[]]$entries,[Text.Encoding]::ASCII)
 $exe = Join-Path $stage 'LumiereGallery.exe'
 $flags = @(
     '/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+','/debug-',
     "/win32icon:$PSScriptRoot\assets\lumiere.ico","/out:$exe",
     '/r:Microsoft.CSharp.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll',
     "/r:$stage\Microsoft.Web.WebView2.Core.dll","/r:$stage\Microsoft.Web.WebView2.WinForms.dll",
-    "$PSScriptRoot\src\Gallery.cs"
+    "/resource:$manifest,Lumiere.Assets",
+    "$PSScriptRoot\src\Gallery.cs","$PSScriptRoot\src\Target.cs","$PSScriptRoot\src\Canvas.cs",
+    "$PSScriptRoot\src\Composition.cs","$PSScriptRoot\src\Bundle.cs"
 )
 & $compiler @flags
 if ($LASTEXITCODE -ne 0) { throw 'C# compilation failed' }

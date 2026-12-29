@@ -30,10 +30,21 @@
 .stage.sim{--ds-panel:color-mix(in srgb,var(--ds-lm-base),var(--ds-lm-neutral) 50%)}
 .stage.originalShell.sim{--ds-lm-base:#fff!important;--ds-lm-rail:#f5f5f5!important;--ds-lm-ink:#202020!important;--ds-lm-link:#275784!important}
 .stage.originalShell.sim[data-mode=dark]{--ds-lm-base:#181818!important;--ds-lm-rail:#222!important;--ds-lm-ink:#eee!important;--ds-lm-link:#99c9ff!important}
-.stage.originalShell.sim :is(#sampleLayer,#wash){display:none}
-.stage.originalShell.sim #scene{opacity:var(--ds-lm-strength)}
-.stage.originalShell.sim #art{visibility:visible;object-position:center!important}
-.stage.originalShell.sim :is(#navSample,#rightSample,.sampleInput){background:rgb(from var(--ds-lm-rail) r g b / calc(1 - var(--ds-lm-left)));backdrop-filter:none}
+.stage.sim{background:#fff}
+.stage.sim[data-mode=dark]{background:#181818}
+.stage:not(.sim) #sampleFrame{display:none}
+.stage.sim #sampleFrame{z-index:2}
+.stage.sim .top-left,.stage.sim .transport{z-index:3}
+#sample{z-index:1}
+#navSample,#rightSample{background:#f7f7f7}
+.stage[data-mode=dark] :is(#navSample,#rightSample){background:#222}
+.stage[data-layout=left] #sample{grid-template-columns:17% 83%}
+.stage:not([data-layout=both]) #rightSample,.stage[data-layout=center] #navSample{display:none}
+.stage[data-layout=center] #sample{grid-template-columns:100%}
+.stage[data-layout=center] #sampleTitle{left:4%}
+.stage[data-layout=left] #sampleTitle,.stage[data-layout=center] #sampleTitle{right:4%}
+.stage .sampleNote{background:transparent}
+.stage .sampleInput{box-shadow:0 3px 18px #0000000a}
 #sample .sampleNote small{color:color-mix(in srgb,var(--ds-lm-ink) var(--ds-lm-muted-weight,84%),var(--ds-lm-base));font-size:.86em}
 .stage[data-mode=dark] .sampleNote a{color:var(--ds-lm-link)}
 .sampleNote a{white-space:nowrap;color:color-mix(in srgb,var(--ds-lm-link) 78%,var(--ds-lm-ink));text-underline-offset:.2em}

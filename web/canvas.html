@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Lumière · Canvas</title>
+<link rel="stylesheet" href="scene.css"><link rel="stylesheet" href="glass.css">
+<style>
+ html,body,#canvas{background:transparent;margin:0;height:100%;overflow:hidden;pointer-events:none}
+ #canvas{position:relative;isolation:isolate}
+</style>
+<script defer src="dynamic-skin.js"></script><script defer src="scene.js"></script>
+<script defer src="glass.js"></script><script defer src="canvas.js"></script>
+</head>
+<body inert aria-hidden="true"><div id="canvas"></div></body></html>
